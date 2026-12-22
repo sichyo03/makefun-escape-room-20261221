@@ -3,168 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GLASSHOUSE KEY — an escape room in 3 rooms, 3 locks, 48 hotspots</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background: #10222e; font-family: Georgia, 'Times New Roman', serif; color: #fff7e6;
-         display: flex; align-items: center; justify-content: center; min-height: 100vh; }
-  #stage { width: 1280px; height: 800px; position: relative; overflow: hidden; background: #f7e3b8;
-           box-shadow: 0 18px 60px rgba(0,0,0,.55); }
-  /* ---------- top HUD bar ---------- */
-  #hud { height: 66px; background: linear-gradient(#274b3a, #1b382a); display: flex; align-items: center;
-         gap: 18px; padding: 0 18px; border-bottom: 4px solid #d9a441; }
-  #hud h1 { font-size: 30px; letter-spacing: 2px; color: #ffe9b0; white-space: nowrap; }
-  #hud .scale { font-size: 16.5px; color: #cfe8d4; white-space: nowrap; }
-  #warmthWrap { flex: 1; min-width: 180px; }
-  #warmthLabel { font-size: 15px; letter-spacing: 1px; color: #ffd9a0; display: flex; justify-content: space-between; }
-  #warmthBar { height: 16px; background: #0e2419; border: 2px solid #d9a441; border-radius: 9px; overflow: hidden; }
-  #warmthFill { height: 100%; background: linear-gradient(90deg, #e2572b, #f2a541, #ffd166); transition: width .5s; }
-  #frost { font-size: 19px; color: #bfe3ff; white-space: nowrap; text-align: right; }
-  #frost b { font-size: 24px; color: #fff; }
-  /* ---------- room scene ---------- */
-  #scene { height: 588px; position: relative; }
-  #scene svg { display: block; width: 1280px; height: 588px; }
-  .hotspot { cursor: pointer; }
-  .hotspot rect { fill: rgba(255,240,180,0); stroke: rgba(255,220,120,0); stroke-width: 3; rx: 10; }
-  .hotspot:hover rect, .hotspot:focus rect { fill: rgba(255,240,180,.18); stroke: #ffdf7e; }
-  .hotspot text { opacity: 0; pointer-events: none; }
-  .hotspot:hover text, .hotspot:focus text { opacity: 1; }
-  /* ---------- message + checklist ---------- */
-  #message { z-index: 6; position: absolute; left: 18px; bottom: 158px; max-width: 780px; background: rgba(20,38,28,.92);
-             border: 2px solid #d9a441; border-radius: 12px; padding: 10px 16px; font-size: 20px; line-height: 1.3; }
-  #message b { color: #ffd166; }
-  #checklist { z-index: 6; position: absolute; right: 14px; top: 76px; width: 238px; background: rgba(24,44,34,.9);
-               border: 2px solid #7fb069; border-radius: 12px; padding: 10px 14px; font-size: 15.5px; }
-  #checklist h2 { font-size: 17px; letter-spacing: 1px; color: #b7e4c7; margin-bottom: 5px; }
-  #checklist li { list-style: none; margin: 3px 0; color: #e9f5db; }
-  #checklist li.done { color: #95d5b2; text-decoration: line-through; }
-  /* ---------- inventory strip ---------- */
-  #inventory { height: 146px; background: linear-gradient(#3a2a18, #2a1e10); border-top: 4px solid #d9a441;
-               display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
-  #inventory h2 { font-size: 15px; letter-spacing: 1px; color: #ffd9a0; writing-mode: vertical-rl;
-                  transform: rotate(180deg); }
-  .slot { width: 82px; height: 118px; background: #f3e2bb; border: 3px solid #8a6a35; border-radius: 12px;
-          display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-          color: #43300f; font-size: 13.5px; font-weight: bold; text-align: center; cursor: pointer; padding: 4px; }
-  .slot.empty { background: rgba(243,226,187,.16); border-style: dashed; color: #a98d5f; cursor: default; }
-  .slot svg { width: 42px; height: 42px; }
-  #roomNav { margin-left: auto; display: flex; flex-direction: column; gap: 6px; }
-  .navBtn { font-family: inherit; font-size: 16px; font-weight: bold; cursor: pointer; background: #d9a441; color: #2a1e10; border: 3px solid #8a6a35; border-radius: 10px; padding: 5px 12px; }
-  .bigBtn { font-family: inherit; font-size: 18px; font-weight: bold; cursor: pointer;
-          background: #d9a441; color: #2a1e10; border: 3px solid #8a6a35; border-radius: 10px; padding: 8px 14px; }
-  .navBtn:disabled { background: #6b5a3e; color: #c9b48a; cursor: default; }
-  .navBtn:hover:not(:disabled), .bigBtn:hover { background: #ffd166; }
-  /* ---------- overlays: keypad / dial / choice / end ---------- */
-  .overlay { position: absolute; inset: 66px 0 146px 0; display: none; align-items: center; justify-content: center;
-             background: rgba(10,24,18,.16); z-index: 5; }
-  .overlay.open { display: flex; }
-  #keypadOverlay.open, #dialOverlay.open { justify-content: flex-start; padding-left: 648px; }
-  #choiceOverlay.open { justify-content: flex-start; padding-left: 292px; }
-  .panel { background: #fdf3d8; color: #33240c; border: 5px solid #8a6a35; border-radius: 18px;
-           padding: 22px 30px; text-align: center; box-shadow: 0 16px 50px rgba(0,0,0,.5); max-width: 760px; }
-  .panel h2 { font-size: 30px; letter-spacing: 1px; margin-bottom: 6px; }
-  .panel p { font-size: 19px; line-height: 1.35; margin: 6px 0; }
-  #keypadDisplay { font-size: 44px; letter-spacing: 14px; background: #17301f; color: #9bf0b4;
-                   border-radius: 10px; padding: 6px 10px 6px 24px; margin: 12px auto; width: 300px;
-                   font-family: 'Courier New', monospace; }
-  .padGrid { display: grid; grid-template-columns: repeat(3, 78px); gap: 9px; justify-content: center; }
-  .padBtn { font-family: inherit; font-size: 28px; font-weight: bold; padding: 9px 0; cursor: pointer;
-            background: #274b3a; color: #ffe9b0; border: 3px solid #d9a441; border-radius: 12px; }
-  .padBtn:hover { background: #356550; }
-  .choiceRow { display: flex; gap: 16px; margin-top: 14px; }
-  .choiceBtn { flex: 1; font-family: inherit; cursor: pointer; border-radius: 14px; padding: 16px;
-               font-size: 20px; font-weight: bold; line-height: 1.35; }
-  #choiceOpen { background: #bfe3ff; border: 4px solid #3a7ca5; color: #10344a; }
-  #choiceShut { background: #ffd9a0; border: 4px solid #b96a25; color: #4a2a08; }
-  .statGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0; }
-  .stat { background: #eef7e2; border: 3px solid #7fb069; border-radius: 12px; padding: 10px; }
-  .stat b { display: block; font-size: 34px; color: #274b3a; }
-  .stat span { font-size: 15.5px; }
-</style>
+<title>LOWWATER — an escape room the river is reading</title>
+<link rel="stylesheet" href="css/room.css">
 </head>
 <body>
-<div id="stage">
+<main id="stage" aria-label="LOWWATER escape room game">
   <header id="hud">
-    <h1>GLASSHOUSE KEY</h1>
-    <div class="scale">3 rooms · 3 locks · 48 hotspots<br>14 items · 9 clues · 2,400 panes</div>
-    <div id="warmthWrap">
-      <div id="warmthLabel"><span>WARMTH — every open pane lets light in and cold in</span><span id="warmthNum">100</span></div>
-      <div id="warmthBar"><div id="warmthFill" style="width:100%"></div></div>
-    </div>
-    <div id="frost">FROST AT DAWN<br><b id="clock">10:00</b></div>
+    <div class="brand">LOWWATER</div>
+    <div class="hud-stat" id="hud-water">WATER 4 in</div>
+    <div class="hud-stat" id="hud-locks">LOCKS 0/3</div>
+    <div class="hud-stat" id="hud-clues">CLUES 0/8</div>
+    <div class="hud-stat" id="hud-items">ITEMS 0/12</div>
+    <div class="hud-stat" id="hud-time">TIME 0:00</div>
+    <button id="hint-btn" type="button" disabled>HINT — locked until you stall</button>
+    <button id="restart-btn" type="button">RESTART</button>
   </header>
-
-  <main id="scene" aria-label="Escape room scene"></main>
-
-  <aside id="checklist"><h2>ESCAPE CHECKLIST</h2><ul id="checkItems"></ul></aside>
-  <div id="message" role="status"></div>
-
-  <section class="overlay" id="keypadOverlay">
-    <div class="panel">
-      <h2>SEED VAULT KEYPAD</h2>
-      <p>The vault wakes when the clock does. Four digits.</p>
-      <div id="keypadDisplay">____</div>
-      <div class="padGrid" id="padGrid"></div>
-      <p><button class="bigBtn" id="keypadClose">Step back</button></p>
-    </div>
+  <section id="room-wrap">
+    <div id="room" role="application" aria-label="One flooded room. Click objects to search them."></div>
+    <div id="tooltip" hidden></div>
+    <div id="overlay" hidden></div>
   </section>
-
-  <section class="overlay" id="dialOverlay">
-    <div class="panel">
-      <h2>IRRIGATION VALVE DIAL</h2>
-      <p id="dialClue">The pipe chart says the ferns drink at one exact pressure.</p>
-      <svg width="320" height="190" viewBox="0 0 320 190" aria-label="Pressure gauge">
-        <path d="M30 165 A140 140 0 0 1 290 165" fill="none" stroke="#8a6a35" stroke-width="16"/>
-        <path d="M30 165 A140 140 0 0 1 290 165" fill="none" stroke="#7fb069" stroke-width="16"
-              stroke-dasharray="90 440" stroke-dashoffset="-175"/>
-        <line id="needle" x1="160" y1="165" x2="160" y2="45" stroke="#c0392b" stroke-width="7" stroke-linecap="round"/>
-        <circle cx="160" cy="165" r="14" fill="#43300f"/>
-        <text x="34" y="188" font-size="19" font-weight="bold">0</text>
-        <text x="148" y="30" font-size="19" font-weight="bold">60</text>
-        <text x="262" y="188" font-size="19" font-weight="bold">120</text>
-      </svg>
-      <p style="font-size:26px">Pressure: <b id="pressureNum">20</b></p>
-      <p>
-        <button class="bigBtn" id="dialDown">−10</button>
-        <button class="bigBtn" id="dialUp">+10</button>
-        <button class="bigBtn" id="dialPull">PULL LEVER</button>
-        <button class="bigBtn" id="dialClose">Step back</button>
-      </p>
-    </div>
-  </section>
-
-  <section class="overlay" id="choiceOverlay">
-    <div class="panel">
-      <h2>THE TRADE-OFF</h2>
-      <p>The moon-seed needs <b>2 panes of dawn light</b> to grow the glass key —
-         but the seedling only lives while <b>warmth stays at 35 or more</b>.
-         Every pane you open lets the light in <i>and</i> the cold in.</p>
-      <p id="choiceState" style="font-size:22px"></p>
-      <div class="choiceRow">
-        <button class="choiceBtn" id="choiceOpen">OPEN A PANE<br>+1 LIGHT · −10 WARMTH</button>
-        <button class="choiceBtn" id="choiceShut">CLOSE A PANE<br>−1 LIGHT · +6 WARMTH</button>
-      </div>
-      <p style="margin-top:14px">
-        <button class="bigBtn" id="choiceGrow">LET IT GROW</button>
-        <button class="bigBtn" id="choiceClose">Step back</button>
-      </p>
-    </div>
-  </section>
-
-  <section class="overlay" id="endOverlay">
-    <div class="panel" id="endPanel"></div>
-  </section>
-
-  <footer id="inventory">
-    <h2>INVENTORY</h2>
-    <div id="slots" style="display:flex;gap:10px"></div>
-    <div id="roomNav">
-      <button class="navBtn" id="navPrev">◀ Room</button>
-      <button class="navBtn" id="navNext">Room ▶</button>
-      <button class="navBtn" id="hintBtn">Hint</button>
-    </div>
+  <p id="message" aria-live="polite">Every clue you read lets the river in. Three locks hold the steel door. Search the room — but read carefully.</p>
+  <footer id="inventory" aria-label="Inventory of what you have found">
+    <span class="inv-label">INVENTORY</span>
+    <div id="inv-items"></div>
+    <span id="inv-empty">nothing found yet — click the furniture</span>
   </footer>
-</div>
-<script type="module" src="src/main.js"></script>
+</main>
+<script src="js/state.js"></script>
+<script src="js/puzzles.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/render-room.js"></script>
+<script src="js/main.js"></script>
 </body>
 </html>
